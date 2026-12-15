@@ -8,7 +8,7 @@ import { createScriptToken, normalizeBoundDomain } from "@/lib/script-token";
 import { hasAnyPermission } from "@/lib/developer-policy";
 
 const schema = z.object({
-  apiKeyId: z.string().uuid(),
+  apiKeyId: z.string().min(1),
   domain: z.string().trim().min(1),
 });
 

@@ -112,7 +112,7 @@ const createWebhookSchema = z.object({
     .refine((u) => u.startsWith("https://"), {
       message: "Webhook endpoint must use HTTPS",
     }),
-  apiKeyId: z.string().uuid().optional(),
+  apiKeyId: z.string().min(1).optional(),
   allowedDomains: z.array(z.string().trim().min(1)).max(50).optional(),
   events: z.array(z.enum(allowedEvents)).min(1).default(["qr.batch.completed"]),
   timeoutMs: z.number().int().min(1000).max(30000).optional(),

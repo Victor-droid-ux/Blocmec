@@ -19,6 +19,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -200,7 +208,9 @@ function WebhookEventToggleGroup({
               {option.label}
             </p>
             {layout === "detailed" ? (
-              <p className="text-xs text-slate-500 dark:text-gray-400">{option.description}</p>
+              <p className="text-xs text-slate-500 dark:text-gray-400">
+                {option.description}
+              </p>
             ) : null}
           </div>
           <Switch
@@ -366,6 +376,9 @@ export default function DeveloperPage() {
     "webhook:manage": true,
     admin: false,
   });
+  const [newlyCreatedApiKey, setNewlyCreatedApiKey] = useState<string | null>(
+    null,
+  );
 
   const isFreePlan =
     (profile?.subscription_plan ?? "free").toLowerCase() === "free";
@@ -474,10 +487,7 @@ export default function DeveloperPage() {
       }
 
       const data = await res.json();
-      toast({
-        title: "API Key Created",
-        description: `Your new key: ${data.key} — copy it now, it won't be shown again.`,
-      });
+      setNewlyCreatedApiKey(data.key);
       const keysRes = await fetchWithRetryOnServiceUnavailable(
         API_ENDPOINTS.USER.API_KEYS,
       );
@@ -956,7 +966,9 @@ export default function DeveloperPage() {
 
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        throw new Error(data?.error ?? "Failed to generate integration script");
+        throw new Error(
+          getApiErrorMessage(data, "Failed to generate integration script"),
+        );
       }
 
       setGeneratedScript(data.scriptTag);
@@ -1233,7 +1245,9 @@ export default function DeveloperPage() {
                             {plan.price}
                           </div>
                           {plan.price !== "Custom" && (
-                            <div className="text-sm text-slate-500 dark:text-gray-400">/month</div>
+                            <div className="text-sm text-slate-500 dark:text-gray-400">
+                              /month
+                            </div>
                           )}
                         </div>
                         <div className="text-center text-sm text-slate-600 dark:text-gray-300 mb-6">
@@ -2081,6 +2095,45 @@ export default function DeveloperPage() {
           </Tabs>
         </div>
       </DashboardShell>
+
+      <Dialog
+        open={Boolean(newlyCreatedApiKey)}
+        onOpenChange={(open) => {
+          if (!open) setNewlyCreatedApiKey(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>API Key Created</DialogTitle>
+            <DialogDescription>
+              Copy this key now — for security it won&apos;t be shown again.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2">
+            <Input
+              readOnly
+              value={newlyCreatedApiKey ?? ""}
+              className="font-mono text-sm"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              aria-label="Copy API key"
+              onClick={() =>
+                newlyCreatedApiKey &&
+                copyToClipboard(newlyCreatedApiKey, "API key")
+              }
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setNewlyCreatedApiKey(null)}>Done</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AuthGuard>
   );
 }
